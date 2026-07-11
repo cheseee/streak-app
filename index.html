@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streak — мои задачи</title>
+<style>
+  /* ===== ОСНОВНЫЕ ПЕРЕМЕННЫЕ ЦВЕТОВ ===== */
+  /* Меняй значения здесь, чтобы поменять тему всего приложения */
+  :root {
+    --bg: #0f1117;
+    --bg-card: #1a1d27;
+    --bg-card-hover: #20232f;
+    --border: #2a2e3c;
+    --text: #e7e9ee;
+    --text-dim: #8b8fa3;
+    --accent: #7c5cff;
+    --accent-soft: rgba(124, 92, 255, 0.15);
+    --green: #3dd68c;
+    --green-soft: rgba(61, 214, 140, 0.15);
+    --red: #ff5c5c;
+    --orange: #ffa726;
+    --yellow: #ffd54f;
+    --radius: 12px;
+  }
+
+  /* ===== СБРОС И БАЗА ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ===== ШАПКА С СЕРИЕЙ ===== */
+  .header {
+    background: linear-gradient(135deg, var(--accent) 0%, #5a3fd6 100%);
+    padding: 28px 20px 36px;
+    text-align: center;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .header .subtitle { color: rgba(255,255,255,0.75); font-size: 13px; margin-top: 4px; }
+
+  /* Большой счётчик серии */
+  .streak-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    background: rgba(255,255,255,0.15);
+    padding: 10px 20px;
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+  }
+  .streak-banner .flame { font-size: 24px; }
+  .streak-banner .count { font-size: 22px; font-weight: 800; }
+  .streak-banner .label { font-size: 13px; opacity: 0.9; }
+
+  /* ===== КОНТЕЙНЕР ===== */
+  .container {
+    max-width: 760px;
+    margin: -20px auto 40px;
+    padding: 0 16px;
+  }
+
+  /* ===== БЕЛЫЕ КАРТОЧКИ (поверх фона) ===== */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  /* ===== ФОРМА ДОБАВЛЕНИЯ ===== */
+  .task-form { display: flex; flex-direction: column; gap: 10px; }
+  .task-form input[type="text"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    transition: border 0.15s;
+  }
+  .task-form input[type="text"]:focus { border-color: var(--accent); }
+  .task-form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .task-form select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  .btn-primary:hover { background: #6a4aef; }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* ===== ФИЛЬТРЫ ===== */
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+  .filter-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  /* ===== ЭЛЕМЕНТ СПИСКА ЗАДАЧ ===== */
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-item:hover { background: var(--bg-card-hover); }
+
+  /* Кастомный чекбокс */
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .checkbox:hover { border-color: var(--green); }
+  .task-item.done .checkbox {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .checkbox::after {
+    content: '';
+    width: 6px; height: 11px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) scale(0);
+    transition: transform 0.15s;
+    margin-bottom: 2px;
+  }
+  .task-item.done .checkbox::after { transform: rotate(45deg) scale(1); }
+
+  .task-text {
+    flex: 1;
+    font-size: 15px;
+    transition: color 0.15s, text-decoration 0.15s;
+  }
+  .task-item.done .task-text {
+    color: var(--text-dim);
+    text-decoration: line-through;
+  }
+
+  /* Бейдж категории и приоритета */
+  .badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-cat { background: var(--accent-soft); color: var(--accent); }
+  .badge-pri-low { background: var(--green-soft); color: var(--green); }
+  .badge-pri-mid { background: rgba(255,213,79,0.15); color: var(--yellow); }
+  .badge-pri-high { background: rgba(255,92,92,0.15); color: var(--red); }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    opacity: 0;
+    transition: all 0.15s;
+  }
+  .task-item:hover .delete-btn { opacity: 1; }
+  .delete-btn:hover { color: var(--red); background: rgba(255,92,92,0.1); }
+
+  /* Пустое состояние */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .empty .emoji { font-size: 36px; display: block; margin-bottom: 10px; }
+
+  /* ===== СТАТИСТИКА ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .stat {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-value.green { color: var(--green); }
+  .stat-value.orange { color: var(--orange); }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* ===== КАЛЕНДАРЬ АКТИВНОСТИ (HEATMAP) ===== */
+  .heatmap-wrap { overflow-x: auto; padding-bottom: 8px; }
+  .heatmap {
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+    min-width: 560px;
+  }
+  .heat-cell {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--border);
+  }
+  .heat-cell.l1 { background: rgba(124, 92, 255, 0.25); }
+  .heat-cell.l2 { background: rgba(124, 92, 255, 0.5); }
+  .heat-cell.l3 { background: rgba(124, 92, 255, 0.75); }
+  .heat-cell.l4 { background: var(--accent); }
+  .heatmap-legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    justify-content: flex-end;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .heatmap-legend .heat-cell { width: 12px; height: 12px; }
+
+  /* ===== МОБИЛЬНАЯ АДАПТАЦИЯ ===== */
+  @media (max-width: 560px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 18px; }
+    .task-form-row { flex-direction: column; }
+    .task-form select { width: 100%; }
+  }
+
+  /* Прогресс-бар дня */
+  .progress-wrap {
+    background: var(--bg);
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 14px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== ШАПКА С СЕРИЕЙ ===== -->
+<div class="header">
+  <h1>🔥 Streak</h1>
+  <div class="subtitle">Отмечай задачи каждый день — не разорви серию</div>
+  <div class="streak-banner">
+    <span class="flame">🔥</span>
+    <span class="count" id="streakCount">0</span>
+    <span class="label">дней подряд</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ===== СТАТИСТИКА ===== -->
+  <div class="card">
+    <div class="card-title">📊 Сегодня</div>
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-value green" id="statDone">0</div>
+        <div class="stat-label">выполнено</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">всего задач</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value orange" id="statBest">0</div>
+        <div class="stat-label">рекорд серии</div>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-text">
+      <span id="progressLabel">0 из 0</span>
+      <span id="progressPercent">0%</span>
+    </div>
+  </div>
+
+  <!-- ===== ФОРМА ДОБАВЛЕНИЯ ЗАДАЧИ ===== -->
+  <div class="card">
+    <div class="card-title">➕ Новая задача</div>
+    <form class="task-form" id="taskForm">
+      <input type="text" id="taskInput" placeholder="Что нужно сделать?" autocomplete="off">
+      <div class="task-form-row">
+        <select id="taskCategory">
+          <option value="Учёба">📚 Учёба</option>
+          <option value="Работа">💼 Работа</option>
+          <option value="Личное">🌱 Личное</option>
+          <option value="Здоровье">💪 Здоровье</option>
+        </select>
+        <select id="taskPriority">
+          <option value="low">🟢 Низкий</option>
+          <option value="mid" selected>🟡 Средний</option>
+          <option value="high">🔴 Высокий</option>
+        </select>
+        <button type="submit" class="btn-primary">Добавить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== СПИСОК ЗАДАЧ ===== -->
+  <div class="card">
+    <div class="card-title">✅ Мои задачи</div>
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">Все</button>
+      <button class="filter-btn" data-filter="active">Активные</button>
+      <button class="filter-btn" data-filter="done">Выполненные</button>
+    </div>
+    <div id="taskList"></div>
+  </div>
+
+  <!-- ===== КАЛЕНДАРЬ АКТИВНОСТИ ===== -->
+  <div class="card">
+    <div class="card-title">🗓️ Активность за 90 дней</div>
+    <div class="heatmap-wrap">
+      <div class="heatmap" id="heatmap"></div>
+    </div>
+    <div class="heatmap-legend">
+      <span>меньше</span>
+      <div class="heat-cell"></div>
+      <div class="heat-cell l1"></div>
+      <div class="heat-cell l2"></div>
+      <div class="heat-cell l3"></div>
+      <div class="heat-cell l4"></div>
+      <span>больше</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =====================================================================
+   ЛОГИКА ПРИЛОЖЕНИЯ
+   Все данные хранятся в localStorage браузера (никуда не отправляются).
+   ===================================================================== */
+
+// ----- УТИЛИТЫ ДЛЯ РАБОТЫ С ДАТАМИ -----
+
+// Возвращает дату в формате "YYYY-MM-DD" (без времени) — удобно как ключ
+function dateKey(date) {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+         String(d.getMonth() + 1).padStart(2, '0') + '-' +
+         String(d.getDate()).padStart(2, '0');
+}
+
+function todayKey() { return dateKey(new Date()); }
+
+// Сколько дней между двумя датами
+function daysBetween(d1, d2) {
+  const MS = 1000 * 60 * 60 * 24;
+  const a = new Date(dateKey(d1));
+  const b = new Date(dateKey(d2));
+  return Math.round((b - a) / MS);
+}
+
+// ----- ХРАНИЛИЩЕ ДАННЫХ -----
+// tasks       — массив задач
+// completedDays — объект { "YYYY-MM-DD": кол-во_выполненных }
+// bestStreak  — рекорд серии
+
+function load() {
+  return {
+    tasks: JSON.parse(localStorage.getItem('tasks') || '[]'),
+    completedDays: JSON.parse(localStorage.getItem('completedDays') || '{}'),
+    bestStreak: parseInt(localStorage.getItem('bestStreak') || '0', 10)
+  };
+}
+
+function save(data) {
+  localStorage.setItem('tasks', JSON.stringify(data.tasks));
+  localStorage.setItem('completedDays', JSON.stringify(data.completedDays));
+  localStorage.setItem('bestStreak', String(data.bestStreak));
+}
+
+// ----- РАСЧЁТ СЕРИИ (STREAK) -----
+// Логика: если сегодня уже есть выполнения — серия считается до сегодня.
+// Если сегодня пусто, но вчера было — даём "льготу", серия до вчера (день не потерян).
+function calcStreak(completedDays) {
+  const today = todayKey();
+  const yesterday = dateKey(new Date(Date.now() - 86400000));
+
+  // Определяем стартовую точку
+  let cursor;
+  if (completedDays[today] > 0) {
+    cursor = new Date();
+  } else if (completedDays[yesterday] > 0) {
+    cursor = new Date(Date.now() - 86400000);
+  } else {
+    return 0;
+  }
+
+  let streak = 0;
+  // Идём назад, пока находим дни с выполнениями
+  while (true) {
+    const key = dateKey(cursor);
+    if ((completedDays[key] || 0) > 0) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+// ----- ОТМЕТКА ЗАДАЧИ КАК ВЫПОЛНЕННОЙ -----
+// Записываем выполнение в "карту активности"
+function recordCompletion(data, isNowDone) {
+  const key = todayKey();
+  if (isNowDone) {
+    data.completedDays[key] = (data.completedDays[key] || 0) + 1;
+  } else {
+    // если сняли отметку — уменьшаем
+    data.completedDays[key] = Math.max(0, (data.completedDays[key] || 0) - 1);
+    if (data.completedDays[key] === 0) delete data.completedDays[key];
+  }
+  // Обновляем рекорд
+  const current = calcStreak(data.completedDays);
+  if (current > data.bestStreak) data.bestStreak = current;
+}
+
+/* =====================================================================
+   РЕНДЕРИНГ (отрисовка интерфейса)
+   ===================================================================== */
+
+let state = load();
+let currentFilter = 'all';
+
+function render() {
+  renderTasks();
+  renderStats();
+  renderHeatmap();
+}
+
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  let tasks = state.tasks;
+
+  // Фильтрация
+  if (currentFilter === 'active') tasks = tasks.filter(t => !t.done);
+  if (currentFilter === 'done') tasks = tasks.filter(t => t.done);
+
+  if (tasks.length === 0) {
+    const msg = currentFilter === 'done'
+      ? 'Пока нет выполненных задач'
+      : currentFilter === 'active'
+      ? 'Все задачи выполнены! 🎉'
+      : 'Список пуст. Добавь первую задачу выше ↑';
+    list.innerHTML = `<div class="empty"><span class="emoji">📝</span>${msg}</div>`;
+    return;
+  }
+
+  // Сортируем: невыполненные выше, по приоритету
+  const priWeight = { high: 0, mid: 1, low: 2 };
+  tasks.sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    return priWeight[a.priority] - priWeight[b.priority];
+  });
+
+  const catEmoji = { 'Учёба': '📚', 'Работа': '💼', 'Личное': '🌱', 'Здоровье': '💪' };
+  const priLabel = { low: 'Низкий', mid: 'Средний', high: 'Высокий' };
+
+  list.innerHTML = tasks.map(t => `
+    <div class="task-item ${t.done ? 'done' : ''}" data-id="${t.id}">
+      <div class="checkbox" data-action="toggle"></div>
+      <span class="task-text">${escapeHtml(t.text)}</span>
+      <span class="badge badge-cat">${catEmoji[t.category] || '📌'} ${t.category}</span>
+      <span class="badge badge-pri-${t.priority}">${priLabel[t.priority]}</span>
+      <button class="delete-btn" data-action="delete" title="Удалить">✕</button>
+    </div>
+  `).join('');
+}
+
+function renderStats() {
+  const todayTasks = state.tasks;
+  const done = todayTasks.filter(t => t.done).length;
+  const total = todayTasks.length;
+  const streak = calcStreak(state.completedDays);
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+
+  document.getElementById('streakCount').textContent = streak;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statBest').textContent = state.bestStreak;
+
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${done} из ${total}`;
+  document.getElementById('progressPercent').textContent = pct + '%';
+}
+
+function renderHeatmap() {
+  const container = document.getElementById('heatmap');
+  const days = 90;
+  const today = new Date();
+  // Смещаемся к началу недели (понедельник), чтобы ряды выровнялись
+  const weekday = (today.getDay() + 6) % 7; // 0 = пн
+  const start = new Date(today);
+  start.setDate(today.getDate() - weekday - (days - 7));
+
+  const maxCount = Math.max(1, ...Object.values(state.completedDays));
+
+  let html = '';
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const key = dateKey(d);
+    const count = state.completedDays[key] || 0;
+    let level = '';
+    if (count > 0) {
+      const ratio = count / maxCount;
+      if (ratio > 0.75) level = 'l4';
+      else if (ratio > 0.5) level = 'l3';
+      else if (ratio > 0.25) level = 'l2';
+      else level = 'l1';
+    }
+    const title = count > 0 ? `${key}: ${count} задач` : `${key}: нет активности`;
+    html += `<div class="heat-cell ${level}" title="${title}"></div>`;
+  }
+  container.innerHTML = html;
+}
+
+// Защита от XSS при вставке пользовательского текста
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* =====================================================================
+   ОБРАБОТЧИКИ СОБЫТИЙ
+   ===================================================================== */
+
+// --- Добавление задачи ---
+document.getElementById('taskForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  state.tasks.push({
+    id: Date.now().toString(),
+    text: text,
+    category: document.getElementById('taskCategory').value,
+    priority: document.getElementById('taskPriority').value,
+    done: false,
+    createdAt: Date.now()
+  });
+
+  save(state);
+  input.value = '';
+  render();
+});
+
+// --- Клик по задаче (отметка / удаление) ---
+document.getElementById('taskList').addEventListener('click', (e) => {
+  const item = e.target.closest('.task-item');
+  if (!item) return;
+  const id = item.dataset.id;
+  const action = e.target.dataset.action;
+  if (!action) return;
+
+  const task = state.tasks.find(t => t.id === id);
+  if (!task) return;
+
+  if (action === 'toggle') {
+    task.done = !task.done;
+    recordCompletion(state, task.done);
+    save(state);
+    render();
+  } else if (action === 'delete') {
+    // Если удаляем выполненную — откатываем счётчик дня
+    if (task.done) recordCompletion(state, false);
+    state.tasks = state.tasks.filter(t => t.id !== id);
+    save(state);
+    render();
+  }
+});
+
+// --- Переключение фильтров ---
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderTasks();
+  });
+});
+
+// Старт
+render();
+</script>
+</body>
+</html>
