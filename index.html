@@ -413,31 +413,17 @@
 
 </div>
 
+<!-- Подключаем чистую логику из отдельного файла.
+     Функции (dateKey, todayKey, calcStreak, recordCompletion и др.)
+     становятся глобально доступными, как и раньше. -->
+<script src="logic.js"></script>
+
 <script>
 /* =====================================================================
-   ЛОГИКА ПРИЛОЖЕНИЯ
-   Все данные хранятся в localStorage браузера (никуда не отправляются).
+   ИНТЕРФЕЙС ПРИЛОЖЕНИЯ
+   Вся логика (даты, streak, подсчёты) — в logic.js.
+   Здесь только работа с DOM: отрисовка, события, localStorage.
    ===================================================================== */
-
-// ----- УТИЛИТЫ ДЛЯ РАБОТЫ С ДАТАМИ -----
-
-// Возвращает дату в формате "YYYY-MM-DD" (без времени) — удобно как ключ
-function dateKey(date) {
-  const d = new Date(date);
-  return d.getFullYear() + '-' +
-         String(d.getMonth() + 1).padStart(2, '0') + '-' +
-         String(d.getDate()).padStart(2, '0');
-}
-
-function todayKey() { return dateKey(new Date()); }
-
-// Сколько дней между двумя датами
-function daysBetween(d1, d2) {
-  const MS = 1000 * 60 * 60 * 24;
-  const a = new Date(dateKey(d1));
-  const b = new Date(dateKey(d2));
-  return Math.round((b - a) / MS);
-}
 
 // ----- ХРАНИЛИЩЕ ДАННЫХ -----
 // tasks       — массив задач
@@ -456,53 +442,6 @@ function save(data) {
   localStorage.setItem('tasks', JSON.stringify(data.tasks));
   localStorage.setItem('completedDays', JSON.stringify(data.completedDays));
   localStorage.setItem('bestStreak', String(data.bestStreak));
-}
-
-// ----- РАСЧЁТ СЕРИИ (STREAK) -----
-// Логика: если сегодня уже есть выполнения — серия считается до сегодня.
-// Если сегодня пусто, но вчера было — даём "льготу", серия до вчера (день не потерян).
-function calcStreak(completedDays) {
-  const today = todayKey();
-  const yesterday = dateKey(new Date(Date.now() - 86400000));
-
-  // Определяем стартовую точку
-  let cursor;
-  if (completedDays[today] > 0) {
-    cursor = new Date();
-  } else if (completedDays[yesterday] > 0) {
-    cursor = new Date(Date.now() - 86400000);
-  } else {
-    return 0;
-  }
-
-  let streak = 0;
-  // Идём назад, пока находим дни с выполнениями
-  while (true) {
-    const key = dateKey(cursor);
-    if ((completedDays[key] || 0) > 0) {
-      streak++;
-      cursor.setDate(cursor.getDate() - 1);
-    } else {
-      break;
-    }
-  }
-  return streak;
-}
-
-// ----- ОТМЕТКА ЗАДАЧИ КАК ВЫПОЛНЕННОЙ -----
-// Записываем выполнение в "карту активности"
-function recordCompletion(data, isNowDone) {
-  const key = todayKey();
-  if (isNowDone) {
-    data.completedDays[key] = (data.completedDays[key] || 0) + 1;
-  } else {
-    // если сняли отметку — уменьшаем
-    data.completedDays[key] = Math.max(0, (data.completedDays[key] || 0) - 1);
-    if (data.completedDays[key] === 0) delete data.completedDays[key];
-  }
-  // Обновляем рекорд
-  const current = calcStreak(data.completedDays);
-  if (current > data.bestStreak) data.bestStreak = current;
 }
 
 /* =====================================================================
@@ -650,12 +589,14 @@ document.getElementById('taskList').addEventListener('click', (e) => {
 
   if (action === 'toggle') {
     task.done = !task.done;
-    recordCompletion(state, task.done);
+    state.completedDays = recordCompletion(state.completedDays, task.done);
+    // Обновляем рекорд серии
+    state.bestStreak = Math.max(state.bestStreak, calcStreak(state.completedDays));
     save(state);
     render();
   } else if (action === 'delete') {
     // Если удаляем выполненную — откатываем счётчик дня
-    if (task.done) recordCompletion(state, false);
+    if (task.done) state.completedDays = recordCompletion(state.completedDays, false);
     state.tasks = state.tasks.filter(t => t.id !== id);
     save(state);
     render();
